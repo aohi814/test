@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
                  */
                 val navController = rememberNavController()
                 val context = LocalContext.current
+                val connection = Connectivity(context)
                 val driverFactory = DatabaseDriverFactory(context)
                 
                 val tokenStore = SearchKeywordStore(context)
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
                 NavHost(navController = navController, startDestination = "main") {
                     composable("main") {
                         MainScreen(
-                            SearchViewModel(driverFactory),
+                            SearchViewModel(driverFactory, connection),
                             navController,
                             page,
                             { page = (storedPage?:0)+1 },
@@ -79,7 +80,7 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("detail/{key}") { backStackEntry ->
                         val id = backStackEntry.arguments?.getString("key").orEmpty()
-                        DetailScreen(id, DetailViewModel(driverFactory))
+                        DetailScreen(id, DetailViewModel(driverFactory, connection))
                     }
                 }
             }
@@ -95,9 +96,9 @@ internal fun MainScreen(
     page: Int,                      // Current page index for pagination.
     onPageChange: () -> Unit,       // Callback to increment the page index when the user reaches the bottom of the list.
     pageInit: ()->Unit,             // Callback to reset the page index, typically used when a new search is initiated.
-    nextPage: () -> Boolean, // Callback to fetch the results for the next page.
-    tokenStore: SearchKeywordStore,      // Store for managing search keyword persistence.
-    pageStore: PageStore            // Store for managing pagination state (current page index).
+    nextPage: () -> Boolean,        // Callback to fetch the results for the next page.
+    tokenStore: SearchKeywordStore, // Store for managing search keyword persistence.
+    pageStore: PageStore            
 ) {
     var isLoading by remember { mutableStateOf(false) }
     val bookList = remember { mutableStateListOf<BookModel>() }
@@ -119,7 +120,7 @@ internal fun MainScreen(
             scope.launch {
                 if (token.isNotBlank()) {
                     isLoading = true
-                  
+                    try {
                         val works: Works
                         if(!nextPage()){
                             works = searchViewModel.searchBySubject(token, 0)
@@ -130,6 +131,17 @@ internal fun MainScreen(
                             snackbarHostState.showSnackbar("Loaded at ${works.timeStamp}")
                             listState.scrollToItem(0)
                             pageStore.savePages(0)
+                        }
+                        else {works = searchViewModel.searchBySubject(token, page)
+                            bookList.addAll(works.books)
+                            pageStore.savePages(page)
+                        }
+
+                    } catch (e: Exception) {
+                        showErrorDialog = true
+                    } finally {
+                        isLoading = false
+                    }
                 }
             }
         }
@@ -146,8 +158,19 @@ internal fun MainScreen(
             if(nextPage()) searchAndUpdateBooks()
         }
     }
-
-
+// Alert Message; No connection
+    if (showErrorDialog) {
+        AlertDialog(
+            onDismissRequest = { showErrorDialog = false },
+            title = { Text("Error") },
+            text = { Text("Please check the internet connection and try again.") },
+            confirmButton = {
+                Button(onClick = { showErrorDialog = false }) {
+                    Text("OK")
+                }
+            }
+        )
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -259,8 +282,23 @@ internal fun DetailScreen(
     var showErrorDialog1 by remember { mutableStateOf(false) }
 
     LaunchedEffect(key1 = detailViewModel) {
-    detailModel = detailViewModel.getDetails(key)
-       
+
+        try {
+           detailModel = detailViewModel.getDetails(key)
+            isLoading = false
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println(e)
+            showErrorDialog1 = true
+            detailModel = detailViewModel.getDetails(key, false)
+            isLoading = false
+
+        } finally {
+
+
+        }
+    }
 
     Box(
             modifier = Modifier
