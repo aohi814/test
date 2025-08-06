@@ -1,7 +1,17 @@
 package dev.drivemode.techtest
 
-class SearchViewModel {
+
+import database.AppDatabase
+import database.BookDatabase
+import database.DatabaseDriverFactory
+
+
+class SearchViewModel (private var driverFactory:DatabaseDriverFactory) {
+
+    private val httpClient = HttpClientFactory().create()
+
     suspend fun searchBySubject(token: String): Works {
-        TODO("Implement searchBySubject")
+        val response = openLibraryService.getBookBySubject(token, page)
+        return response
     }
 }
