@@ -40,6 +40,10 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        androidMain.dependencies {
+            implementation("app.cash.sqldelight:android-driver:2.0.1")
+            implementation("androidx.datastore:datastore-preferences:1.0.0")
+        }
     }
 }
 

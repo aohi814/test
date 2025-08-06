@@ -101,9 +101,21 @@ class OpenLibraryService (private val httpClient : HttpClient, val bookDatabase:
         val timestamp = formatTimestampKMP (httpResponse.responseTime.timestamp)
 
         val response: ApiResponse = httpResponse.body()
-        val books = response.works
 
+        if(page == 0) bookDatabase.clearBooks()
+        val books:List<BookModel> = response.works.map { work ->
+            var year = work.first_publish_year
 
+            var book = BookModel(
+                title = work.title,
+                key = work.key.replace("/works/", ""),
+                author = work.authors.joinToString(", ") { it.name } ?: "",
+                imageUrl = work.cover_id?.let { "https://covers.openlibrary.org/b/id/$it-L.jpg" }
+                    ?: ""
+            )
+            bookDatabase.insertBook( book.key,book.title, book.author, book.imageUrl, year?.toString() ?: "")
+            book
+        }
 
     return Works(
         books = books,
