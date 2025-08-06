@@ -64,17 +64,19 @@ class MainActivity : ComponentActivity() {
                 color = MaterialTheme.colorScheme.background,
             ) {
                 val navController = rememberNavController()
+                val context = LocalContext.current
+                val driverFactory = DatabaseDriverFactory(context)
 
                 NavHost(navController = navController, startDestination = "main") {
                     composable("main") {
                         MainScreen(
-                            SearchViewModel(),
+                            SearchViewModel(driverFactory),
                             navController,
                         )
                     }
                     composable("detail/{key}") { backStackEntry ->
                         val id = backStackEntry.arguments?.getString("key").orEmpty()
-                        DetailScreen(id, DetailViewModel())
+                        DetailScreen(id, DetailViewModel(driverFactory))
                     }
                 }
             }
