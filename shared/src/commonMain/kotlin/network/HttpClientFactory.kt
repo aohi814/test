@@ -15,6 +15,11 @@ class HttpClientFactory {
 
     fun create(): HttpClient {
         return HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 15_000
+                connectTimeoutMillis = 10_000
+                socketTimeoutMillis = 10_000
+            }
             install(ContentNegotiation) {
                 json(Json {
                     prettyPrint = true
