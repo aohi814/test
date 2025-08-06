@@ -10,12 +10,18 @@ import io.ktor.client.statement.HttpResponse
 
 class OpenLibraryService (private val httpClient : HttpClient, val bookDatabase: BookDatabase) {
 
-    private val baseUrl = ""
+    private val baseUrl = "https://openlibrary.org"
+    
 
 
 
-    suspend fun getBookBySubject(subject: String, page: Int): Works {
+    suspend fun getBookBySubject(subject: String): Works {
+
+        val httpResponse: HttpResponse = httpClient.get("$baseUrl/subjects/$subject.json?limit=10&offset=${page*10}")
+        val response: ApiResponse = httpResponse.body()
 
         }
 
+    return response.works ?: Works(emptyList())
+    }
 }

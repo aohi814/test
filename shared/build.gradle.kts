@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidLibrary)
     alias(libs.plugins.kotlinSerialization)
+    id("app.cash.sqldelight") version "2.0.1"
 }
 
 kotlin {
@@ -33,6 +34,8 @@ kotlin {
             implementation("io.ktor:ktor-client-logging:2.3.4")
             implementation("io.ktor:ktor-client-content-negotiation:2.3.4")
             implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.4")
+            implementation("app.cash.sqldelight:runtime:2.0.1")
+            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -49,5 +52,13 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+sqldelight {
+    databases {
+        create("AppDatabase") {
+            packageName.set("database")
+        }
     }
 }
