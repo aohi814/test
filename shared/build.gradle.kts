@@ -4,6 +4,9 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+
+test
+
 kotlin {
     androidTarget {
         compilations.all {
